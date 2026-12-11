@@ -5,13 +5,14 @@ import styles from "./login.module.css";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
-import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import Image from "next/image";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 function LoginLoading() {
   return (
     <div className="flex min-h-screen items-center justify-center">
-      <Loader2 className="w-8 h-8 animate-spin text-yellow-500" />
+      <Loader2 className="w-8 h-8 animate-spin text-brand" />
     </div>
   );
 }
@@ -19,7 +20,9 @@ function LoginLoading() {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const requested = searchParams.get("callbackUrl") ?? "";
+  // Only follow same-site paths; an absolute or protocol-relative URL would be an open redirect.
+  const callbackUrl = /^\/(?![\/\\])/.test(requested) ? requested : "/dashboard";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -61,7 +64,7 @@ function LoginForm() {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row relative overflow-hidden">
       {/* Left Column - Decorative Panel (hidden on mobile, visible on md:) */}
-      <div className="hidden md:flex w-full lg:w-1/2 relative order-1 lg:order-2">
+      <div className="dark hidden md:flex w-full lg:w-1/2 relative order-1 lg:order-2 text-foreground">
         {/* Background Image */}
         {/* <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
@@ -71,54 +74,68 @@ function LoginForm() {
           }}
         /> */}
         {/* Overlay */}
-        <div className="absolute inset-0 bg-linear-to-t from-zinc-900 via-zinc-900/50 to-transparent" />
+        <div className="absolute inset-0 bg-[#111114]" />
 
         {/* Decorative Elements */}
-        <div className="absolute inset-0 bg-linear-to-br from-yellow-500/20 via-transparent to-orange-500/20" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(179,222,0,0.18),transparent_60%),radial-gradient(ellipse_at_bottom_left,rgba(179,222,0,0.06),transparent_55%)]" />
 
         {/* Content Overlay */}
-        <div className="relative z-10 flex flex-col items-center justify-center w-full h-full p-12 text-center">
+        <div className="relative z-10 flex flex-col justify-center w-full h-full p-12 xl:p-16">
           <div className="max-w-md">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-6 tracking-tight">
-              Track Your Learning Journey
-            </h2>
-            <p className="text-zinc-300 text-base md:text-lg leading-relaxed">
-              Document your progress, reflect on your experiences, and watch
-              yourself grow with every entry.
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+              Daily &amp; overtime time tracking
             </p>
+            <h2 className="text-3xl xl:text-4xl font-bold text-white mb-4 tracking-tight text-balance">
+              Every hour, accounted for.
+            </h2>
+            <p className="text-zinc-400 text-base leading-relaxed mb-8">
+              Clock in when you start, write what you did when you stop. Your timesheet builds itself.
+            </p>
+            <ul className="space-y-3 text-sm text-zinc-300">
+              {[
+                "One-tap time in / time out for morning, afternoon and OT",
+                "Hours totalled automatically — no spreadsheet math",
+                "Export to Excel or a print-ready PDF timesheet",
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-3">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                  {item}
+                </li>
+              ))}
+            </ul>
           </div>
-
-          {/* Floating Elements */}
-          <div className="absolute top-1/4 left-1/4 w-20 h-20 bg-yellow-500/10 rounded-2xl backdrop-blur-sm animate-pulse" />
-          <div className="absolute bottom-1/3 right-1/4 w-16 h-16 bg-orange-500/10 rounded-full backdrop-blur-sm animate-pulse delay-700" />
         </div>
       </div>
 
       {/* Right Column - Login Form */}
       <div className="w-full lg:w-1/2 flex items-center justify-center pt-6 sm:p-8 relative order-2 lg:order-1">
+        <ThemeToggle className="absolute right-4 top-4 z-20" />
         {/* Card */}
         <div className="relative w-full max-w-md mx-4 pt-6 sm:p-8 z-10">
           {/* Logo / Header */}
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 ">
+            <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 mb-4">
               <Image
-                src={"/clock-v3.png"}
-                height={200}
-                width={200}
-                alt="logo"
+                src="/logo.svg"
+                height={64}
+                width={64}
+                alt="LogBook"
+                priority
+                className="h-full w-full object-contain"
               />
             </div>
             <h1 className="text-xl sm:text-2xl font-bold text-zinc-100 tracking-tight">
               Welcome Back
             </h1>
             <p className="text-zinc-500 mt-2 text-sm">
-              Sign in to continue to your logbook
+              Sign in to pick up where you left off
             </p>
           </div>
 
           {/* Error Message */}
           {error && (
             <div
+              role="alert"
               className={`mb-6 p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm text-center ${styles.shake}`}
             >
               {error}
@@ -136,15 +153,16 @@ function LoginForm() {
                 Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" />
+                <Mail aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" />
                 <input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   required
-                  className="w-full pl-11 pr-4 py-3 bg-zinc-800/50 border border-zinc-700/50 rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/50 focus:border-yellow-500/50 transition-all duration-200"
+                  className="w-full pl-11 pr-4 py-3 bg-foreground/[0.04] border border-foreground/10 rounded-full text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all duration-200"
                 />
               </div>
             </div>
@@ -158,19 +176,21 @@ function LoginForm() {
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" />
+                <Lock aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="w-full pl-11 pr-12 py-3 bg-zinc-800/50 border border-zinc-700/50 rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/50 focus:border-yellow-500/50 transition-all duration-200"
+                  className="w-full pl-11 pr-12 py-3 bg-foreground/[0.04] border border-foreground/10 rounded-full text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all duration-200"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
                 >
                   {showPassword ? (
@@ -186,7 +206,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 px-4 bg-linear-to-r from-yellow-500 to-yellow-600 hover:from-yellow-400 hover:to-yellow-500 text-zinc-900 font-semibold rounded-xl transition-all duration-200 shadow-lg shadow-yellow-500/25 hover:shadow-yellow-500/40 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full py-3 px-4 bg-primary hover:bg-primary-strong text-primary-foreground font-semibold rounded-full transition-all duration-200 glow-primary flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
                 <>
@@ -205,15 +225,16 @@ function LoginForm() {
               <div className="w-full border-t border-zinc-700/50" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="px-3 text-zinc-500">OR</span>
+              <span className="bg-background px-3 text-zinc-500">or</span>
             </div>
           </div>
 
           {/* Google Button */}
           <button
+            type="button"
             onClick={handleGoogleSignIn}
             disabled={googleLoading}
-            className="w-full py-3 px-4 bg-zinc-800/50 hover:bg-zinc-700/50 border border-zinc-700/50 text-zinc-100 font-medium rounded-xl transition-all duration-200 flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-3 px-4 bg-zinc-800/50 hover:bg-zinc-700/50 border border-zinc-700/50 text-zinc-100 font-medium rounded-full transition-all duration-200 flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {googleLoading ? (
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -237,7 +258,7 @@ function LoginForm() {
                 />
               </svg>
             )}
-            Google
+            Continue with Google
           </button>
 
           {/* Register Link */}
@@ -245,7 +266,7 @@ function LoginForm() {
             Don&apos;t have an account?{" "}
             <Link
               href="/register"
-              className="text-yellow-500 hover:text-yellow-400 font-medium transition-colors"
+              className="text-brand hover:text-brand font-medium transition-colors"
             >
               Create one
             </Link>

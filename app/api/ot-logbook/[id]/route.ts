@@ -3,6 +3,7 @@ import { otLogs } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { isIsoDate } from "@/lib/security";
 
 type UpdateData = {
   date?: string;
@@ -32,9 +33,8 @@ function parseLocalToUTC(localDateString: string): Date {
   const day = parseInt(parts[2], 10);
   const hour = parseInt(parts[3], 10);
   const min = parseInt(parts[4], 10);
-  const phDate = new Date(year, month, day, hour, min);
-  const offset = 8 * 60 * 60 * 1000;
-  return new Date(phDate.getTime() - offset);
+  // Date.UTC, not new Date(y,m,d…): the latter reads the server's own zone. PH is UTC+8, no DST.
+  return new Date(Date.UTC(year, month, day, hour, min) - 8 * 60 * 60 * 1000);
 }
 
 export async function PATCH(
@@ -58,7 +58,10 @@ export async function PATCH(
   const updateData: UpdateData = {};
 
   if (body.date !== undefined) {
-    updateData.date = sanitizeString(body.date, 10);
+    if (!isIsoDate(body.date)) {
+      return NextResponse.json({ error: 'Date must be YYYY-MM-DD' }, { status: 400 });
+    }
+    updateData.date = body.date;
   }
   if (body.timeIn !== undefined) {
     updateData.timeIn = parseLocalToUTC(body.timeIn);

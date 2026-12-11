@@ -27,3 +27,21 @@ export function containsSensitiveContent(body: Record<string, unknown>): boolean
   };
   return checkValue(body);
 }
+
+const HTML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+/** Escape any value before interpolating it into server-built HTML. */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+}
+
+/** Strict YYYY-MM-DD check for dates coming from query strings or request bodies. */
+export function isIsoDate(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(value));
+}
+
+/** Returns an error message when a startDate/endDate pair is present but malformed. */
+export function invalidDateRange(start: string | null, end: string | null): string | null {
+  if (!start && !end) return null;
+  return isIsoDate(start) && isIsoDate(end) ? null : "startDate and endDate must be YYYY-MM-DD";
+}

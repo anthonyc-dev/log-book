@@ -1,22 +1,29 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner";
 import { Providers } from "@/components/providers";
 
+const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display", display: "swap" });
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
+
 export const metadata: Metadata = {
-  title: "Digital Log | Log-book",
-  description: "High-precision activity logging system",
+  title: "LogBook — Daily & Overtime Time Tracker",
+  description: "Clock in, log what you worked on, and export clean timesheets in seconds.",
   icons: {
-    icon: "/clock-v3.png",
-    shortcut: "/clock-v3.png",
-    apple: "/clock-v3.png",
+    icon: "/logo.svg",
+    shortcut: "/logo-192.png",
+    apple: "/logo-180.png",
   },
 };
 
 export const viewport = {
-  themeColor: "#000000",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0b0a0c" },
+    { media: "(prefers-color-scheme: light)", color: "#e9e8ed" },
+  ],
 };
 
 export default function RootLayout({
@@ -29,11 +36,12 @@ export default function RootLayout({
       lang="en"
       className={cn(
         "h-full",
+        display.variable,
+        jetbrains.variable,
         "antialiased",
-        "dark",
         "scroll-smooth"
       )}
-      style={{ colorScheme: 'dark' }}
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col font-sans">
         <TooltipProvider>

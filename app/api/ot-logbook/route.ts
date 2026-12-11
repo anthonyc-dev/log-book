@@ -55,3 +55,24 @@ export async function POST(req: Request) {
 
   return NextResponse.json(result[0]);
 }
+
+// Bulk delete of every record the signed-in user owns. The body must echo
+// { confirm: "DELETE" } so a stray or replayed request cannot wipe data.
+export async function DELETE(req: Request) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const body = await req.json().catch(() => ({}));
+  if (body?.confirm !== 'DELETE') {
+    return NextResponse.json({ error: 'Confirmation required' }, { status: 400 });
+  }
+
+  const deleted = await db
+    .delete(otLogs)
+    .where(eq(otLogs.userId, session.user.id))
+    .returning({ id: otLogs.id });
+
+  return NextResponse.json({ deleted: deleted.length });
+}

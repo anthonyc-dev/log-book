@@ -4,6 +4,7 @@ import { desc, sql, eq } from "drizzle-orm";
 import * as XLSX from "xlsx";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { invalidDateRange } from "@/lib/security";
 
 // ────────────────────────────────────────────────────────────────
 // Helpers
@@ -11,6 +12,7 @@ import { auth } from "@/auth";
 function fmt(ts: Date | number | null | undefined, placeholder = ""): string {
   if (!ts) return placeholder;
   return new Date(ts).toLocaleTimeString("en-US", {
+    timeZone: "Asia/Manila",
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
@@ -102,6 +104,10 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const startDate = searchParams.get('startDate');
   const endDate = searchParams.get('endDate');
+  const rangeError = invalidDateRange(startDate, endDate);
+  if (rangeError) {
+    return NextResponse.json({ error: rangeError }, { status: 400 });
+  }
 
   let data;
   if (startDate && endDate) {

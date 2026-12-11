@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { nanoid } from "nanoid";
+import { sanitizeString } from "@/lib/security";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { name, email, password } = body;
+    const body = await request.json().catch(() => ({}));
+    const name = typeof body.name === "string" ? sanitizeString(body.name).slice(0, 100) : "";
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
 
     // Validate input
     if (!email || !password || !name) {
@@ -17,10 +20,20 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: "Please enter a valid email address" }, { status: 400 });
+    }
+    // bcrypt ignores bytes past 72, so cap there instead of silently truncating.
+    if (password.length < 8 || password.length > 72) {
+      return NextResponse.json(
+        { error: "Password must be 8–72 characters" },
+        { status: 400 }
+      );
+    }
 
     // Check if user already exists
     const existingUser = await db.query.users.findFirst({
-      where: eq(users.email, email),
+      where: sql`lower(${users.email}) = ${email}`,
     });
 
     if (existingUser) {
@@ -44,7 +57,7 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json(
-      { message: "User created successfully", userId },
+      { message: "User created successfully" },
       { status: 201 }
     );
   } catch (error) {

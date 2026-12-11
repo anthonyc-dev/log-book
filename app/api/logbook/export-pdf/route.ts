@@ -3,6 +3,7 @@ import { dailyLogs } from "@/db/schema";
 import { desc, sql, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { escapeHtml, invalidDateRange } from "@/lib/security";
 import fs from "fs";
 import path from "path";
 
@@ -48,6 +49,10 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const startDate = searchParams.get("startDate");
   const endDate = searchParams.get("endDate");
+  const rangeError = invalidDateRange(startDate, endDate);
+  if (rangeError) {
+    return NextResponse.json({ error: rangeError }, { status: 400 });
+  }
   const exportType = searchParams.get("type");
   const isOT = exportType === "ot";
 
@@ -81,7 +86,7 @@ export async function GET(request: Request) {
       })
       .from(dailyLogs)
       .where(eq(dailyLogs.userId, session.user.id));
-    dateDisplay = `${range.minDate} to ${range.maxDate}`;
+    dateDisplay = range.minDate ? `${range.minDate} to ${range.maxDate}` : "No records";
   }
 
   const logoPath = path.join(process.cwd(), "public", "Picture1.jpg");
@@ -96,12 +101,15 @@ export async function GET(request: Request) {
     console.log("Logo not found");
   }
 
+  // Also the suggested filename when the user picks "Save as PDF" in the print dialog.
+  const todayLabel = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+
   let html = `
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Daily Logbook</title>
+  <title>Daily Logbook ${todayLabel}</title>
   <style>
     body {
       font-family: 'Arial', sans-serif;
@@ -139,6 +147,10 @@ export async function GET(request: Request) {
       font-size: 11px;
     }
     
+    thead {
+      display: table-header-group;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -159,6 +171,8 @@ export async function GET(request: Request) {
       padding: 8px;
       border: 1px solid #dddddd;
       vertical-align: middle;
+      /* dates, times and hours stay on one line; only the task text wraps */
+      white-space: nowrap;
     }
     
     .group-header {
@@ -187,6 +201,50 @@ export async function GET(request: Request) {
       font-weight: 600;
     }
     
+    .page {
+      width: 10.2in;
+      min-height: 7.6in;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-footer {
+      margin-top: auto;
+    }
+
+    .signatures {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 16px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .signature {
+      width: 260px;
+      text-align: center;
+    }
+
+    .signature-label {
+      text-align: left;
+      margin-bottom: 36px;
+      color: #333333;
+    }
+
+    .signature-name {
+      border-top: 1px solid #333333;
+      padding-top: 6px;
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .signature-title {
+      margin-top: 2px;
+      color: #666666;
+    }
+
     .print-btn {
       position: fixed;
       top: 20px;
@@ -208,8 +266,12 @@ export async function GET(request: Request) {
     
     @media print {
       @page {
-        size: landscape;
-        margin: 0.5in;
+        size: letter landscape;
+        margin: 0.4in;
+      }
+
+      body {
+        margin: 0;
       }
       
       .print-btn {
@@ -242,6 +304,8 @@ export async function GET(request: Request) {
 </head>
 <body>
   <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+  <div class="page">
+  <div class="content" id="content">
 `;
 
   if (logoBase64) {
@@ -251,7 +315,7 @@ export async function GET(request: Request) {
       <div class="header-title">
         <h1>${isOT ? 'OVERTIME LOGBOOK' : 'DAILY LOGBOOK'}</h1>
         <p>Employee Time Tracking Report</p>
-        <p>Date: ${dateDisplay}</p>
+        <p>Date: ${escapeHtml(dateDisplay)}</p>
       </div>
     </div>
 `;
@@ -261,7 +325,7 @@ export async function GET(request: Request) {
       <div class="header-title">
         <h1>${isOT ? 'OVERTIME LOGBOOK' : 'DAILY LOGBOOK'}</h1>
         <p>Employee Time Tracking Report</p>
-      <p>Date: ${dateDisplay}</p>
+      <p>Date: ${escapeHtml(dateDisplay)}</p>
       </div>
     </div>
 `;
@@ -329,14 +393,14 @@ export async function GET(request: Request) {
 
     html += `
       <tr>
-        <td class="date-cell">${dateCell}</td>
+        <td class="date-cell">${escapeHtml(dateCell)}</td>
         <td>${amTimeIn}</td>
         <td>${amTimeOut}</td>
-        <td><span class="task-text">${amTask}</span></td>
+        <td><span class="task-text">${escapeHtml(amTask)}</span></td>
         <td>${pmTimeIn}</td>
         <td>${pmTimeOut}</td>
-        <td><span class="task-text">${pmTask}</span></td>
-        <td>${totalStr}</td>
+        <td><span class="task-text">${escapeHtml(pmTask)}</span></td>
+        <td>${escapeHtml(totalStr)}</td>
       </tr>
 `;
   });
@@ -351,13 +415,25 @@ export async function GET(request: Request) {
       </tr>
     </tbody>
   </table>
+  </div>
+
+  <div class="page-footer" id="page-footer">
+  <div class="signatures">
+    <div class="signature">
+      <div class="signature-label">Noted by:</div>
+      <div class="signature-name">Myrna Y. Undag</div>
+      <div class="signature-title">School Director</div>
+    </div>
+  </div>
+  </div>
+  </div>
 </body>
 </html>
 `;
 
   return new NextResponse(html, {
     headers: {
-      "Content-Type": "text/html",
+      "Content-Type": "text/html; charset=utf-8",
     },
   });
 }

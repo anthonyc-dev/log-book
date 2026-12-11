@@ -57,7 +57,7 @@ export default function TaskForm() {
                         onChange={(e) => setTitle(e.target.value)}
                         placeholder={attendanceId ? "AUTHENTICATING LOG ENTRY..." : "SYSTEM OFFLINE: TIME IN REQUIRED"}
                         disabled={!attendanceId}
-                        className="bg-background/20 border-white/10 font-mono text-sm uppercase focus-visible:ring-primary/50 placeholder:text-muted-foreground/30 h-10"
+                        className="bg-background/20 border-foreground/10 font-mono text-sm uppercase focus-visible:ring-primary/50 placeholder:text-muted-foreground/30 h-10"
                         onKeyDown={(e) => e.key === 'Enter' && submit()}
                     />
                 </div>
