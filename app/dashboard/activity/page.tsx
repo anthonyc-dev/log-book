@@ -104,10 +104,10 @@ function heatmapLevel(minutes: number): number {
 
 const LEVEL_STYLES: Record<number, string> = {
   0: "bg-zinc-800/60 border border-zinc-800",
-  1: "bg-orange-950/80 border border-orange-900/50",
-  2: "bg-orange-700/70 border border-orange-600/40",
-  3: "bg-orange-500/80 border border-orange-400/50",
-  4: "bg-orange-400 border border-orange-300 shadow-[0_0_12px_rgba(251,146,60,0.5)]",
+  1: "bg-primary/80 border border-primary/50",
+  2: "bg-primary-strong/70 border border-primary/40",
+  3: "bg-primary/80 border border-primary/50",
+  4: "bg-primary border border-primary shadow-[0_0_12px_rgba(179,222,0,0.5)]",
 };
 
 // ─── Component ──────────────────────────────────────────────────────────────
@@ -269,7 +269,7 @@ export default function ActivityPage() {
   if (!mounted || status === "loading") {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+        <Loader2 className="w-8 h-8 animate-spin text-brand" />
       </div>
     );
   }
@@ -291,7 +291,7 @@ export default function ActivityPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-linear-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-[0_0_20px_rgba(251,146,60,0.35)]">
+              <div className="w-10 h-10 rounded-xl bg-linear-to-br from-primary to-primary-strong flex items-center justify-center shadow-[0_0_20px_rgba(179,222,0,0.35)]">
                 <ActivityIcon className="w-5 h-5 text-zinc-900" />
               </div>
               <div>
@@ -321,7 +321,7 @@ export default function ActivityPage() {
             <button
               onClick={() => fetchLogs(true)}
               disabled={refreshing || loading}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900/80 border border-zinc-800 text-zinc-300 hover:border-orange-500/50 hover:text-orange-500 transition-all disabled:opacity-50 h-10"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900/80 border border-zinc-800 text-zinc-300 hover:border-primary/50 hover:text-brand transition-all disabled:opacity-50 h-10"
             >
               <RefreshCcw
                 className={cn("w-4 h-4", refreshing && "animate-spin")}
@@ -335,7 +335,7 @@ export default function ActivityPage() {
 
         {loading ? (
           <div className="flex flex-col items-center justify-center py-32 text-zinc-500">
-            <Loader2 className="w-8 h-8 animate-spin text-orange-500 mb-4" />
+            <Loader2 className="w-8 h-8 animate-spin text-brand mb-4" />
             <span className="text-sm tracking-wider">Loading activity…</span>
           </div>
         ) : logs.length === 0 ? (
@@ -351,7 +351,7 @@ export default function ActivityPage() {
             </p>
             <button
               onClick={() => router.push("/dashboard")}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-primary hover:bg-primary-strong text-primary-foreground glow-primary text-sm font-medium transition-colors"
             >
               Go to Dashboard
             </button>
@@ -394,8 +394,8 @@ export default function ActivityPage() {
             <Card className="bg-zinc-900/80 border-zinc-800 p-5">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-center justify-center">
-                    <Target className="w-4 h-4 text-orange-500" />
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
+                    <Target className="w-4 h-4 text-brand" />
                   </div>
                   <div>
                     <div className="text-sm font-semibold text-zinc-100">
@@ -413,7 +413,7 @@ export default function ActivityPage() {
                     weeklyPct >= 100
                       ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
                       : weeklyPct >= 60
-                        ? "bg-orange-500/10 text-orange-400 border-orange-500/30"
+                        ? "bg-primary/10 text-brand border-primary/30"
                         : "text-zinc-400",
                   )}
                 >
@@ -427,7 +427,7 @@ export default function ActivityPage() {
                     "h-full rounded-full transition-all duration-700 ease-out",
                     weeklyPct >= 100
                       ? "bg-linear-to-r from-emerald-500 to-emerald-400"
-                      : "bg-linear-to-r from-orange-500 to-amber-400",
+                      : "bg-linear-to-r from-primary to-primary-strong",
                   )}
                   style={{ width: `${weeklyPct}%` }}
                 />
@@ -447,8 +447,8 @@ export default function ActivityPage() {
               <Card className="lg:col-span-3 bg-zinc-900/80 border-zinc-800 p-5">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-center justify-center">
-                      <Zap className="w-4 h-4 text-orange-500" />
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
+                      <Zap className="w-4 h-4 text-brand" />
                     </div>
                     <div>
                       <div className="text-sm font-semibold text-zinc-100">
@@ -531,8 +531,8 @@ export default function ActivityPage() {
               <Card className="lg:col-span-2 bg-zinc-900/80 border-zinc-800 p-5">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-center justify-center">
-                      <ActivityIcon className="w-4 h-4 text-orange-500" />
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
+                      <ActivityIcon className="w-4 h-4 text-brand" />
                     </div>
                     <div>
                       <div className="text-sm font-semibold text-zinc-100">
@@ -556,8 +556,8 @@ export default function ActivityPage() {
                             <div className="absolute left-[7px] top-5 bottom-[-12px] w-px bg-zinc-800" />
                           )}
                           {/* Dot */}
-                          <div className="absolute left-0 top-1.5 w-3.5 h-3.5 rounded-full bg-orange-500/20 border border-orange-500/60 flex items-center justify-center">
-                            <div className="w-1.5 h-1.5 rounded-full bg-orange-500" />
+                          <div className="absolute left-0 top-1.5 w-3.5 h-3.5 rounded-full bg-primary/20 border border-primary/60 flex items-center justify-center">
+                            <div className="w-1.5 h-1.5 rounded-full bg-primary" />
                           </div>
 
                           <div className="rounded-lg bg-zinc-800/40 border border-zinc-800 hover:border-zinc-700 transition-colors p-3">
@@ -566,11 +566,11 @@ export default function ActivityPage() {
                                 <span className="text-xs font-mono font-bold text-zinc-200">
                                   {log.date}
                                 </span>
-                                <span className="text-[10px] font-mono text-orange-500/80">
+                                <span className="text-[10px] font-mono text-brand/80">
                                   {getDayLabel(log.date)}
                                 </span>
                               </div>
-                              <Badge className="bg-orange-500/10 text-orange-400 border-orange-500/30 text-[10px] font-mono">
+                              <Badge className="bg-primary/10 text-brand border-primary/30 text-[10px] font-mono">
                                 {fmtHM(mins)}
                               </Badge>
                             </div>
@@ -578,7 +578,7 @@ export default function ActivityPage() {
                             <div className="space-y-1.5">
                               {log.timeIn && (
                                 <div className="flex items-center gap-2 text-[11px]">
-                                  <Sun className="w-3 h-3 text-amber-500 shrink-0" />
+                                  <Sun className="w-3 h-3 text-brand shrink-0" />
                                   <span className="font-mono text-zinc-400">
                                     {fmtClock(log.timeIn)} –{" "}
                                     {fmtClock(log.timeOut)}
@@ -632,12 +632,12 @@ type AccentColor = "orange" | "amber" | "rose" | "emerald";
 
 const ACCENT_STYLES: Record<AccentColor, { icon: string; glow: string }> = {
   orange: {
-    icon: "bg-orange-500/10 text-orange-500 border-orange-500/20",
-    glow: "shadow-[0_0_20px_-8px_rgba(249,115,22,0.4)]",
+    icon: "bg-primary/10 text-brand border-primary/20",
+    glow: "shadow-[0_0_20px_-8px_rgba(179,222,0,0.4)]",
   },
   amber: {
-    icon: "bg-amber-500/10 text-amber-500 border-amber-500/20",
-    glow: "shadow-[0_0_20px_-8px_rgba(245,158,11,0.4)]",
+    icon: "bg-primary/10 text-brand border-primary/20",
+    glow: "shadow-[0_0_20px_-8px_rgba(179,222,0,0.4)]",
   },
   rose: {
     icon: "bg-rose-500/10 text-rose-400 border-rose-500/20",

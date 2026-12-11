@@ -1,9 +1,10 @@
 "use client";
 
-import { Calendar, Clock, Activity, LogOut, Loader2 } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
-import { useSession, signOut } from "next-auth/react";
-import { useState } from "react";
+import { Calendar, Clock, Activity, Loader2 } from "lucide-react";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { SignOutButton } from "@/components/sign-out-button";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 
@@ -19,7 +20,9 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
+  useSidebar,
 } from "@/components/ui/sidebar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const navItems = [
   {
@@ -41,15 +44,10 @@ const navItems = [
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const router = useRouter();
   const { data: session } = useSession();
-  const [isSigningOut, setIsSigningOut] = useState(false);
-
-  const handleSignOut = async () => {
-    setIsSigningOut(true);
-    await signOut({ callbackUrl: "/login" });
-  };
-
+  const { state, isMobile } = useSidebar();
+  // Icon-only rail on desktop; the mobile sheet always shows full labels.
+  const collapsed = state === "collapsed" && !isMobile;
   const user = session?.user;
   const initials = user?.name
     ? user.name
@@ -61,22 +59,20 @@ export function AppSidebar() {
     : user?.email?.[0].toUpperCase() || "U";
 
   return (
-    <Sidebar variant="inset" className="border-r border-border bg-background">
-      <SidebarHeader className="p-4 flex items-center border-b border-border">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-yellow-500/10 border border-yellow-500/20 overflow-hidden">
-            <Image src="/clock-v3.png" alt="LogBook Logo" width={32} height={32} className="object-cover" />
-          </div>
-          <span className="text-lg font-bold tracking-tight text-zinc-100">
+    <Sidebar variant="inset" collapsible="icon">
+      <SidebarHeader className="p-4 group-data-[collapsible=icon]:px-2">
+        <Link href="/dashboard" className="flex items-center gap-2.5 rounded-lg">
+          <Image src="/logo.svg" alt="" width={32} height={32} className="shrink-0" />
+          <span className="text-lg font-bold tracking-tight text-zinc-100 group-data-[collapsible=icon]:hidden">
             LogBook
           </span>
-        </div>
+        </Link>
       </SidebarHeader>
 
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel className="text-zinc-500 text-xs uppercase tracking-wider font-semibold mt-4 mb-2 px-4">
-            Navigation
+            Workspace
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -85,17 +81,17 @@ export function AppSidebar() {
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton
-                      onClick={() => router.push(item.url)}
+                      render={<Link href={item.url} aria-current={isActive ? "page" : undefined} />}
                       isActive={isActive}
                       tooltip={item.title}
                       className={cn(
-                        "transition-colors",
+                        "h-10 transition-colors",
                         isActive
-                          ? "bg-zinc-800/80 text-yellow-500 hover:bg-zinc-800 hover:text-yellow-400"
-                          : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200",
+                          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                          : "text-zinc-400 hover:bg-foreground/5 hover:text-zinc-100",
                       )}
                     >
-                      <item.icon className="h-4 w-4 mr-2" />
+                      <item.icon className="h-4 w-4" aria-hidden />
                       <span>{item.title}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -108,14 +104,18 @@ export function AppSidebar() {
 
       <SidebarSeparator className="bg-zinc-800/50" />
 
-      <SidebarFooter className="p-4">
+      <SidebarFooter className="p-4 group-data-[collapsible=icon]:px-2">
         {user ? (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-3 rounded-xl bg-zinc-900/50 p-2 border border-zinc-800/50">
-              <div className="h-9 w-9 rounded-lg bg-linear-to-br from-yellow-500 to-orange-600 flex items-center justify-center text-xs font-bold text-zinc-900 shadow-inner">
+          <div className="flex flex-col gap-3">
+            <Tooltip>
+            <TooltipTrigger
+              render={<div />}
+              className="flex items-center gap-3 rounded-2xl border border-border bg-card p-2.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0"
+            >
+              <div className="h-9 w-9 shrink-0 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground shadow-inner">
                 {initials}
               </div>
-              <div className="flex flex-col overflow-hidden">
+              <div className="flex flex-col overflow-hidden group-data-[collapsible=icon]:hidden">
                 <span className="text-sm font-medium text-zinc-200 truncate">
                   {user.name || "User"}
                 </span>
@@ -123,24 +123,13 @@ export function AppSidebar() {
                   {user.email}
                 </span>
               </div>
-            </div>
+            </TooltipTrigger>
+            <TooltipContent side="right" hidden={!collapsed}>
+              {user.name || user.email}
+            </TooltipContent>
+            </Tooltip>
 
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  onClick={handleSignOut}
-                  disabled={isSigningOut}
-                  className="w-full text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
-                >
-                  {isSigningOut ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : (
-                    <LogOut className="h-4 w-4 mr-2" />
-                  )}
-                  <span>Sign out</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
+            <SignOutButton collapsed={collapsed} />
           </div>
         ) : (
           <div className="flex items-center justify-center h-12">

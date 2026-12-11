@@ -2,7 +2,7 @@ import NextAuth from "next-auth";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { db } from "./db";
 import { users } from "./db/schema";
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
@@ -28,12 +28,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        const email = credentials.email as string;
+        const email = (credentials.email as string).trim().toLowerCase();
         const password = credentials.password as string;
 
         // Find user by email
         const user = await db.query.users.findFirst({
-          where: eq(users.email, email),
+          // Case-insensitive so accounts created before emails were lowercased still match.
+          where: sql`lower(${users.email}) = ${email}`,
         });
 
         if (!user || !user.passwordHash) {

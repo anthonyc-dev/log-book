@@ -38,11 +38,14 @@ import {
   FileText as FileTextIcon,
   Printer,
   Pencil,
-  Trash2,
   Search,
   X,
+  TriangleAlert,
 } from 'lucide-react';
+import { DeleteAllDialog } from '@/components/delete-all-dialog';
+import { DeleteRecordDialog } from '@/components/delete-record-dialog';
 import { cn } from '@/lib/utils';
+import { downloadPdfFromHtml, pdfFilename } from '@/lib/pdf-download';
 import { format } from 'date-fns';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -64,6 +67,7 @@ type ActiveSession = {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const PH_TIMEZONE = 'Asia/Manila';
+const DRAFT_KEY = 'ot-logbook:task-draft';
 
 function toLocalDateTimeString(ts: string | null): string {
   if (!ts) return '';
@@ -116,6 +120,16 @@ export default function OtLogBook() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [task, setTask] = useState('');
+  const [query, setQuery] = useState('');
+
+  // Restore an unsent task description so a refresh or closed tab doesn't lose it.
+  useEffect(() => {
+    setTask(localStorage.getItem(DRAFT_KEY) ?? '');
+  }, []);
+  const updateTask = (value: string) => {
+    setTask(value);
+    localStorage.setItem(DRAFT_KEY, value);
+  };
   const [currentTime, setCurrentTime] = useState(new Date());
   const [expandedLog, setExpandedLog] = useState<number | null>(null);
   const [exportLoading, setExportLoading] = useState(false);
@@ -213,6 +227,7 @@ export default function OtLogBook() {
       });
       setActiveSession(null);
       setTask('');
+      localStorage.removeItem(DRAFT_KEY);
       fetchLogs();
       toast.success('Time out recorded successfully!');
     } catch (err) {
@@ -300,20 +315,7 @@ export default function OtLogBook() {
         return;
       }
 
-      // Convert HTML to PDF locally using html2pdf
-      const element = document.createElement('div');
-      element.innerHTML = htmlContent;
-
-      const html2pdf = (await import('html2pdf.js')).default;
-      const opt = {
-        margin:       0.5,
-        filename:     exportType === 'ot-pdf' ? 'ot-logbook.pdf' : 'logbook.pdf',
-        image:        { type: 'jpeg' as const, quality: 0.98 },
-        html2canvas:  { scale: 2 },
-        jsPDF:        { unit: 'in', format: 'letter', orientation: 'landscape' as const }
-      };
-
-      await html2pdf().set(opt).from(element).save();
+      await downloadPdfFromHtml(htmlContent, pdfFilename('overtime-logbook'));
 
       toast.success('PDF downloaded successfully!');
     } catch (err) {
@@ -379,7 +381,6 @@ export default function OtLogBook() {
 
   const handleDelete = async () => {
     if (!editingLog) return;
-    if (!confirm('Are you sure you want to delete this record?')) return;
     setActionLoading(true);
     try {
       await axios.delete(`/api/ot-logbook/${editingLog.id}`);
@@ -409,14 +410,26 @@ export default function OtLogBook() {
   // Apply date-range filter to logs list (search-style filtering)
   const filterFromStr = filterRange.from ? format(filterRange.from, 'yyyy-MM-dd') : null;
   const filterToStr = filterRange.to ? format(filterRange.to, 'yyyy-MM-dd') : null;
-  const isFilterActive = !!(filterFromStr || filterToStr);
+  const needle = query.trim().toLowerCase();
+  const isFilterActive = !!(filterFromStr || filterToStr || needle);
   const filteredLogs = logs.filter((log) => {
     if (filterFromStr && log.date < filterFromStr) return false;
     if (filterToStr && log.date > filterToStr) return false;
+    if (needle && ![log.task].some((v) => v?.toLowerCase().includes(needle))) return false;
     return true;
   });
 
-  const clearFilter = () => setFilterRange({ from: undefined, to: undefined });
+  const clearFilter = () => {
+    setFilterRange({ from: undefined, to: undefined });
+    setQuery('');
+  };
+
+  // A session clocked in on an earlier day almost always means a forgotten time out.
+  const sessionDay = activeSession
+    ? new Date(activeSession.timeIn).toLocaleDateString('en-CA', { timeZone: PH_TIMEZONE })
+    : null;
+  const todayDay = currentTime.toLocaleDateString('en-CA', { timeZone: PH_TIMEZONE });
+  const isStaleSession = !!sessionDay && sessionDay < todayDay;
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -427,7 +440,7 @@ export default function OtLogBook() {
         {/* Session clock card */}
         <Card className="bg-zinc-900/80 border-zinc-800 p-5">
           <div className="flex items-center gap-2 mb-4">
-            <Timer className="h-4 w-4 text-orange-500" />
+            <Timer className="h-4 w-4 text-brand" />
             <span className="text-xs font-medium text-zinc-400 uppercase tracking-wider">
               Session Control
             </span>
@@ -438,14 +451,14 @@ export default function OtLogBook() {
             <div className={cn(
               'relative w-28 h-28 rounded-full flex flex-col items-center justify-center transition-all duration-500',
               activeSession
-                ? 'bg-amber-500/20 border-2 border-amber-500 shadow-[0_0_30px_rgba(245,158,11,0.3)]'
+                ? 'bg-primary/20 border-2 border-primary shadow-[0_0_30px_rgba(179,222,0,0.3)]'
                 : 'bg-zinc-800/50 border-2 border-zinc-700'
             )}>
               {actionLoading ? (
-                <div className="animate-spin rounded-full h-10 w-10 border-2 border-orange-500 border-t-transparent" />
+                <div className="animate-spin rounded-full h-10 w-10 border-2 border-primary border-t-transparent" />
               ) : activeSession ? (
                 <>
-                  <Clock className="h-8 w-8 text-amber-500" />
+                  <Clock className="h-8 w-8 text-brand" />
                   <span className="text-[9px] font-mono text-zinc-400 uppercase mt-1">
                     OVERTIME
                   </span>
@@ -458,7 +471,7 @@ export default function OtLogBook() {
             <div className="text-center">
               <p className={cn(
                 'text-sm font-bold tracking-wide',
-                activeSession ? 'text-amber-500' : 'text-zinc-400'
+                activeSession ? 'text-brand' : 'text-zinc-400'
               )}>
                 {activeSession ? 'OVERTIME ACTIVE' : 'NOT LOGGED IN'}
               </p>
@@ -466,6 +479,15 @@ export default function OtLogBook() {
                 <p className="text-xs font-mono text-zinc-500 mt-1">
                   {fmtDuration(activeSession.timeIn, null, currentTime)}
                 </p>
+              )}
+              {isStaleSession && (
+                <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-left text-xs text-red-400">
+                  <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  <span>
+                    You&apos;ve been clocked in since {new Date(activeSession!.timeIn).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: PH_TIMEZONE })}. Forgot to time out?
+                    Time out now, then fix the time with the edit button on that entry.
+                  </span>
+                </div>
               )}
             </div>
 
@@ -475,7 +497,7 @@ export default function OtLogBook() {
                 id="btn-time-out"
                 onClick={handleTimeOut}
                 disabled={actionLoading}
-                className="w-full h-11 font-medium tracking-wide bg-orange-600 hover:bg-orange-700 text-white"
+                className="w-full h-12 rounded-full font-mono font-semibold tracking-[0.2em] bg-secondary text-secondary-foreground hover:opacity-90"
               >
                 <Square className="h-4 w-4 mr-2" />
                 TIME OUT
@@ -485,7 +507,7 @@ export default function OtLogBook() {
                 id="btn-time-in"
                 onClick={handleTimeIn}
                 disabled={actionLoading}
-                className="w-full h-11 font-medium tracking-wide bg-amber-600 hover:bg-amber-700 text-white"
+                className="w-full h-12 rounded-full font-mono font-semibold tracking-[0.2em] bg-primary hover:bg-primary-strong text-primary-foreground glow-primary"
               >
                 <Play className="h-4 w-4 mr-2" />
                 TIME IN
@@ -498,7 +520,7 @@ export default function OtLogBook() {
         {activeSession && (
           <Card className="bg-zinc-900/80 border-zinc-800 p-5 space-y-3">
             <div className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-orange-500" />
+              <Activity className="h-4 w-4 text-brand" />
               <span className="text-xs font-medium text-zinc-400 uppercase tracking-wider">
                 Overtime Task
               </span>
@@ -506,9 +528,9 @@ export default function OtLogBook() {
             <Textarea
               id="task-input"
               value={task}
-              onChange={(e) => setTask(e.target.value)}
+              onChange={(e) => updateTask(e.target.value)}
               placeholder="e.g. BSRS MONITORING (HSK 2B, BPP, FBS 2B, CVG 2B)"
-              className="bg-zinc-800/50 border-zinc-700 text-zinc-100 placeholder:text-zinc-500 focus:border-orange-500 focus:ring-orange-500/20 min-h-[80px] resize-none text-sm"
+              className="bg-zinc-800/50 border-zinc-700 text-zinc-100 placeholder:text-zinc-500 focus:border-primary focus:ring-primary/20 min-h-[80px] resize-none text-sm"
             />
             <p className="text-[10px] text-zinc-600 font-mono">
               Will be saved when you Time Out
@@ -518,21 +540,21 @@ export default function OtLogBook() {
 
         {/* Export */}
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex items-center justify-center w-full h-11 px-4 font-medium tracking-wide bg-zinc-900/80 border border-zinc-800 text-zinc-400 rounded-md hover:bg-zinc-800 hover:text-orange-500 transition-all disabled:opacity-50 disabled:pointer-events-none">
+          <DropdownMenuTrigger className="flex items-center justify-center w-full h-11 px-4 font-medium tracking-wide bg-zinc-900/80 border border-zinc-800 text-zinc-400 rounded-full hover:bg-zinc-800 hover:text-brand transition-all disabled:opacity-50 disabled:pointer-events-none">
             <Download className="h-4 w-4 mr-2" />
             {exportLoading ? 'Exporting…' : 'Export'}
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-40 bg-zinc-900 border-zinc-800">
             <DropdownMenuItem
               onClick={() => openExportModal('excel')}
-              className="text-zinc-300 hover:bg-zinc-800 hover:text-orange-500 cursor-pointer"
+              className="text-zinc-300 hover:bg-zinc-800 hover:text-brand cursor-pointer"
             >
               <FileSpreadsheet className="h-4 w-4 mr-2" />
               Excel
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => openExportModal('pdf')}
-              className="text-zinc-300 hover:bg-zinc-800 hover:text-orange-500 cursor-pointer"
+              className="text-zinc-300 hover:bg-zinc-800 hover:text-brand cursor-pointer"
             >
               <FileTextIcon className="h-4 w-4 mr-2" />
               PDF (HTML)
@@ -547,22 +569,38 @@ export default function OtLogBook() {
         <div className="p-4 border-b border-zinc-800 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-orange-500" />
+              <FileText className="h-4 w-4 text-brand" />
               <span className="text-xs font-medium text-zinc-400 uppercase tracking-wider">
                 Log Book
               </span>
             </div>
+            <div className="flex items-center gap-2">
+            <DeleteAllDialog endpoint="/api/ot-logbook" label="overtime" count={logs.length} onDeleted={fetchLogs} />
             <Badge variant="outline" className="border-zinc-700 text-zinc-500">
               {isFilterActive
                 ? `${filteredLogs.length} / ${logs.length} entries`
                 : `${logs.length} entries`}
             </Badge>
+            </div>
+          </div>
+
+          {/* Task text search */}
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" aria-hidden />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search tasks…"
+              aria-label="Search tasks"
+              className="h-9 rounded-full bg-zinc-800/60 border-zinc-700 pl-9 text-xs text-zinc-200"
+            />
           </div>
 
           {/* Date range filter (search) */}
           <div className="flex flex-col sm:flex-row sm:items-end gap-2">
             <div className="flex items-center gap-2 text-zinc-500 sm:pb-2">
-              <Search className="h-3.5 w-3.5 text-orange-500" />
+              <Search className="h-3.5 w-3.5 text-brand" />
               <span className="text-[10px] font-mono uppercase tracking-widest">Filter</span>
             </div>
             <div className="flex-1 grid grid-cols-2 gap-2">
@@ -601,7 +639,7 @@ export default function OtLogBook() {
               <Button
                 variant="outline"
                 onClick={clearFilter}
-                className="h-9 bg-zinc-800/60 border-zinc-700 text-zinc-300 hover:bg-zinc-700 hover:text-orange-500 text-xs"
+                className="h-9 bg-zinc-800/60 border-zinc-700 text-zinc-300 hover:bg-zinc-700 hover:text-brand text-xs"
               >
                 <X className="h-3.5 w-3.5 mr-1" />
                 Clear
@@ -613,7 +651,7 @@ export default function OtLogBook() {
         <ScrollArea className="h-[calc(100vh-280px)] min-h-[400px]">
           {loading ? (
             <div className="flex flex-col items-center justify-center h-64 text-zinc-500">
-              <div className="animate-spin rounded-full h-8 w-8 border border-zinc-700 border-t-orange-500 mb-3" />
+              <div className="animate-spin rounded-full h-8 w-8 border border-zinc-700 border-t-primary mb-3" />
               <span className="text-xs tracking-wider">Loading…</span>
             </div>
           ) : logs.length === 0 ? (
@@ -625,10 +663,10 @@ export default function OtLogBook() {
           ) : filteredLogs.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-64 text-zinc-600">
               <Search className="h-12 w-12 mb-3 opacity-30" />
-              <span className="text-sm">No entries match this date range</span>
+              <span className="text-sm">No entries match your filters</span>
               <button
                 onClick={clearFilter}
-                className="text-xs text-orange-500 hover:text-orange-400 mt-2 underline-offset-2 hover:underline"
+                className="text-xs text-brand hover:text-brand mt-2 underline-offset-2 hover:underline"
               >
                 Clear filter
               </button>
@@ -645,7 +683,7 @@ export default function OtLogBook() {
                     className={cn(
                       'group relative border rounded-lg transition-all duration-200',
                       isActive
-                        ? 'bg-orange-950/20 border-orange-500/30'
+                        ? 'bg-primary/20 border-primary/30'
                         : 'bg-zinc-800/30 border-zinc-800 hover:border-zinc-700'
                     )}
                     style={{ animationDelay: `${index * 50}ms` }}
@@ -661,7 +699,7 @@ export default function OtLogBook() {
                           <span className="text-sm font-bold text-zinc-200 font-mono">
                             {log.date}
                           </span>
-                          <span className="ml-2 text-xs text-orange-500/70 font-mono">
+                          <span className="ml-2 text-xs text-brand/70 font-mono">
                             {getDayLabel(log.date)}
                           </span>
                         </div>
@@ -674,7 +712,7 @@ export default function OtLogBook() {
                           </span>
                         )}
                         <div className="flex items-center gap-1">
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-500 border border-amber-500/30">
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary/20 text-brand border border-primary/30">
                             OT
                           </span>
                         </div>
@@ -692,7 +730,7 @@ export default function OtLogBook() {
                         <div
                           className={cn(
                             'transform transition-transform duration-200 ml-1',
-                            isExpanded ? 'rotate-180 text-orange-500' : 'text-zinc-500'
+                            isExpanded ? 'rotate-180 text-brand' : 'text-zinc-500'
                           )}
                         >
                           <ChevronDown className="h-4 w-4" />
@@ -711,8 +749,8 @@ export default function OtLogBook() {
                         <div className="grid grid-cols-1 gap-4">
                           <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-3 md:p-4 rounded-xl bg-zinc-800/30 border border-zinc-800/50">
                             <div className="flex items-center gap-3 w-32 shrink-0">
-                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/10">
-                                <Clock className="h-4 w-4 text-amber-500" />
+                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
+                                <Clock className="h-4 w-4 text-brand" />
                               </div>
                               <span className="text-xs font-medium text-zinc-300">OT</span>
                             </div>
@@ -766,12 +804,12 @@ export default function OtLogBook() {
                   const h = Math.floor(ms / (1000 * 60 * 60));
                   const m = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
                   return (
-                    <div className="bg-orange-500/10 border border-orange-500/30 rounded-lg px-4 py-2 flex items-center gap-3">
-                      <Clock className="h-4 w-4 text-orange-500" />
+                    <div className="bg-primary/10 border border-primary/30 rounded-lg px-4 py-2 flex items-center gap-3">
+                      <Clock className="h-4 w-4 text-brand" />
                       <span className="text-xs font-medium text-zinc-400">
                         {isFilterActive ? 'Filtered Total:' : 'Total Hours:'}
                       </span>
-                      <span className="text-sm font-bold text-orange-500">{h}h {m}m</span>
+                      <span className="text-sm font-bold text-brand">{h}h {m}m</span>
                     </div>
                   );
                 })()}
@@ -827,7 +865,7 @@ export default function OtLogBook() {
                     className={cn(
                       "flex-1",
                       exportAction === 'download'
-                        ? 'bg-orange-600 hover:bg-orange-700'
+                        ? 'bg-primary hover:bg-primary-strong'
                         : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
                     )}
                   >
@@ -840,7 +878,7 @@ export default function OtLogBook() {
                     className={cn(
                       "flex-1",
                       exportAction === 'print'
-                        ? 'bg-orange-600 hover:bg-orange-700'
+                        ? 'bg-primary hover:bg-primary-strong'
                         : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100'
                     )}
                   >
@@ -863,7 +901,7 @@ export default function OtLogBook() {
             <Button
               onClick={handleExportConfirm}
               disabled={exportLoading}
-              className="bg-orange-600 hover:bg-orange-700"
+              className="rounded-full bg-primary hover:bg-primary-strong text-primary-foreground"
             >
               {exportLoading ? 'Processing...' : exportType === 'excel' ? 'Download Excel' : exportAction === 'print' ? 'Print PDF' : 'Download PDF'}
             </Button>
@@ -896,8 +934,8 @@ export default function OtLogBook() {
             {/* Morning Session */}
             <div className="space-y-2 border border-zinc-700 rounded p-3">
               <div className="flex items-center gap-1.5">
-                <Sun className="h-3 w-3 text-amber-500" />
-                <span className="text-xs font-mono uppercase tracking-widest text-amber-500">Morning</span>
+                <Sun className="h-3 w-3 text-brand" />
+                <span className="text-xs font-mono uppercase tracking-widest text-brand">Morning</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1.5">
@@ -932,15 +970,7 @@ export default function OtLogBook() {
           </div>
 
           <DialogFooter className="flex justify-between">
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={actionLoading}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete
-            </Button>
+            <DeleteRecordDialog date={editingLog?.date} disabled={actionLoading} onConfirm={handleDelete} />
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -952,7 +982,7 @@ export default function OtLogBook() {
               <Button
                 onClick={handleEditSave}
                 disabled={actionLoading}
-                className="bg-orange-600 hover:bg-orange-700"
+                className="rounded-full bg-primary hover:bg-primary-strong text-primary-foreground"
               >
                 {actionLoading ? 'Saving...' : 'Save Changes'}
               </Button>

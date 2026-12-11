@@ -3,6 +3,7 @@ import { dailyLogs } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { isIsoDate } from "@/lib/security";
 
 type UpdateData = {
   date?: string;
@@ -57,6 +58,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const updateData: UpdateData = {};
   
   if (body.date !== undefined) {
+    if (!isIsoDate(body.date)) {
+      return NextResponse.json({ error: 'Date must be YYYY-MM-DD' }, { status: 400 });
+    }
     updateData.date = body.date;
   }
   if (body.timeIn !== undefined) {

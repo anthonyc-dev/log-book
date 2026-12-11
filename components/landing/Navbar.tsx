@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/theme-toggle';
 import Image from 'next/image';
 
 const NAV_LINKS = [
@@ -25,7 +26,7 @@ export function Navbar() {
           href="/"
           className="group inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-md"
         >   
-            <Image src={"/clock-v3.png"} height={40} width={40} alt='logo'/>
+            <Image src={"/logo.svg"} height={40} width={40} alt='logo'/>
           <span className="flex flex-col leading-none">
             <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
               Digital log
@@ -54,6 +55,7 @@ export function Navbar() {
 
         {/* Desktop CTAs */}
         <div className="hidden items-center gap-2 md:flex">
+          <ThemeToggle />
           <Link
             href="/login"
             className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }))}
@@ -70,6 +72,7 @@ export function Navbar() {
         </div>
 
         {/* Mobile menu button */}
+        <ThemeToggle className="ml-auto mr-1 md:hidden" />
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground md:hidden"

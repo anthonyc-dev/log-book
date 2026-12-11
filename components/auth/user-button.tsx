@@ -44,7 +44,7 @@ export default function UserButton({ user }: UserButtonProps) {
         className="flex items-center gap-3 px-3 py-2 rounded-xl bg-zinc-800/50 hover:bg-zinc-700/50 border border-zinc-700/50 transition-all duration-200"
       >
         {/* Avatar */}
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-yellow-500 to-orange-600 flex items-center justify-center text-xs font-bold text-zinc-900">
+        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary-strong flex items-center justify-center text-xs font-bold text-primary-foreground">
           {initials}
         </div>
         
@@ -77,7 +77,7 @@ export default function UserButton({ user }: UserButtonProps) {
             {/* User Info in Dropdown */}
             <div className="px-3 py-2 border-b border-zinc-700/50 mb-2">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-500 to-orange-600 flex items-center justify-center text-sm font-bold text-zinc-900">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary-strong flex items-center justify-center text-sm font-bold text-primary-foreground">
                   {initials}
                 </div>
                 <div>
@@ -94,7 +94,7 @@ export default function UserButton({ user }: UserButtonProps) {
             {/* Activity Button */}
             <button
               onClick={handleActivity}
-              className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-200 hover:bg-orange-500/10 hover:text-orange-400 transition-colors"
+              className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-200 hover:bg-primary/10 hover:text-brand transition-colors"
             >
               <Activity className="w-4 h-4" />
               Activity

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Lime squircle tile, dark clock face: reads on both light and dark backgrounds -->
+  <rect width="64" height="64" rx="18" fill="#B3DE00"/>
+  <circle cx="32" cy="32" r="19" fill="#131013"/>
+  <circle cx="32" cy="32" r="19" stroke="#131013" stroke-width="2"/>
+  <g stroke="#B3DE00" stroke-linecap="round">
+    <path d="M32 17.5v3M32 43.5v3M17.5 32h3M43.5 32h3" stroke-width="2.2"/>
+    <path d="M32 32V22.5" stroke-width="3.4"/>
+    <path d="M32 32l7 4.5" stroke-width="3.4"/>
+  </g>
+  <circle cx="32" cy="32" r="2.6" fill="#FAFAFA"/>
+</svg>

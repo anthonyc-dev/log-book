@@ -55,7 +55,7 @@ export default function TimeTracker() {
             <div className="relative group">
                 <div className={cn(
                     "absolute -inset-0.5 rounded-full blur opacity-30 group-hover:opacity-60 transition duration-1000",
-                    active ? "bg-amber-400 group-hover:duration-200" : "bg-cyan-400"
+                    active ? "bg-primary group-hover:duration-200" : "bg-cyan-400"
                 )} />
                 
                 <Button 
@@ -64,14 +64,14 @@ export default function TimeTracker() {
                     className={cn(
                         "relative h-24 w-24 rounded-full border-4 flex flex-col items-center justify-center transition-all duration-500",
                         active 
-                            ? "bg-amber-500/10 border-amber-500 shadow-[0_0_15px_rgba(255,176,0,0.3)] hover:shadow-[0_0_25px_rgba(255,176,0,0.5)]" 
+                            ? "bg-primary/10 border-primary shadow-[0_0_15px_rgba(255,176,0,0.3)] hover:shadow-[0_0_25px_rgba(255,176,0,0.5)]" 
                             : "bg-cyan-500/10 border-cyan-500 shadow-[0_0_15px_rgba(0,229,255,0.3)] hover:shadow-[0_0_25px_rgba(0,229,255,0.5)]"
                     )}
                 >
                     {loading ? (
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white" />
                     ) : (
-                        <Power className={cn("h-10 w-10", active ? "text-amber-500" : "text-cyan-500")} />
+                        <Power className={cn("h-10 w-10", active ? "text-brand" : "text-cyan-500")} />
                     )}
                 </Button>
             </div>
@@ -79,7 +79,7 @@ export default function TimeTracker() {
             <div className="text-center">
                 <p className={cn(
                     "font-mono text-sm uppercase tracking-widest",
-                    active ? "text-amber-500 font-bold" : "text-muted-foreground"
+                    active ? "text-brand font-bold" : "text-muted-foreground"
                 )}>
                     {active ? "TRANSMITTING..." : "STANDBY"}
                 </p>

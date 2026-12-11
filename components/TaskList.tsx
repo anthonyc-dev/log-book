@@ -47,7 +47,7 @@ export default function TaskList() {
         <ScrollArea className="h-full w-full">
             <div className="p-4 space-y-4">
                 {tasks.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-muted-foreground/30 border-2 border-dashed border-white/5 rounded-lg">
+                    <div className="flex flex-col items-center justify-center py-20 text-muted-foreground/30 border-2 border-dashed border-foreground/5 rounded-lg">
                         <FileText className="h-12 w-12 mb-4" />
                         <span className="font-mono text-sm uppercase">Empty Registry</span>
                     </div>
@@ -58,7 +58,7 @@ export default function TaskList() {
                             className="relative animate-in fade-in slide-in-from-left-4 duration-500"
                             style={{ animationDelay: `${index * 100}ms` }}
                         >
-                            <Card className="glass-hover border-white/5 bg-white/2 p-4 group transition-all">
+                            <Card className="glass-hover border-foreground/5 bg-foreground/2 p-4 group transition-all">
                                 <div className="flex items-start justify-between gap-4">
                                     <div className="flex items-start gap-4">
                                         <div className="mt-1">
@@ -73,7 +73,7 @@ export default function TaskList() {
                                                     <Clock className="h-3 w-3" />
                                                     {new Date(t.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                                                 </div>
-                                                <Separator orientation="vertical" className="h-2 bg-white/10" />
+                                                <Separator orientation="vertical" className="h-2 bg-foreground/10" />
                                                 <span className="text-[10px] font-mono text-primary/50 uppercase">ID_{t.id.toString().padStart(4, '0')}</span>
                                             </div>
                                         </div>
@@ -89,7 +89,7 @@ export default function TaskList() {
 
                 {/* End of log indicator */}
                 <div className="py-8 flex flex-col items-center justify-center opacity-20">
-                    <Separator className="w-24 bg-white/10 mb-4" />
+                    <Separator className="w-24 bg-foreground/10 mb-4" />
                     <span className="font-mono text-[8px] uppercase tracking-[0.5em]">--- End of Log ---</span>
                 </div>
             </div>
